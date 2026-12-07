@@ -36,7 +36,7 @@ vercel --prod
 
 Configure as seguintes variáveis no painel do Vercel (Settings > Environment Variables):
 
-- `DATABASE_URL`: URL de conexão do PostgreSQL (ex: `postgresql://user:password@host:port/database`)
+- `DATABASE_URL`: URL de conexão do PostgreSQL (ex: `postgresql://usuario:senha@host:5432/banco`)
 - `SECRET_KEY`: Chave secreta para JWT (gerar uma chave segura)
 - Outras variáveis de ambiente que seu projeto usa (ex: API keys, etc.)
 
