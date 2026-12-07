@@ -43,7 +43,6 @@ def get_password_hash(password: str) -> str:
 
 def criar_token(data: dict) -> str:
     # DEBUG: Chave de criação
-    logger.info(f"🔑 CRIAÇÃO (Chave): {SECRET_KEY[:10]}...") 
     """Cria um token JWT com tempo de expiração."""
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -54,7 +53,6 @@ def criar_token(data: dict) -> str:
 
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> Usuario:
     # DEBUG: Chave de verificação
-    logger.info(f"🔑 VERIFICAÇÃO (Chave): {SECRET_KEY[:10]}...")
     """Decodifica o token e retorna o usuário do DB."""
     
     credentials_exception = HTTPException(
@@ -66,7 +64,6 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     # ----------------------------------------------------
     # FIX: Check defensivo contra tokens malformados/vazios
     if not token or token.count('.') < 2: 
-        logger.error(f"❌ Token extraído está vazio ou malformado (segments < 2). Token recebido: {token}")
         raise credentials_exception
     # ----------------------------------------------------
     

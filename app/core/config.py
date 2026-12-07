@@ -1,15 +1,16 @@
-# app/core/config.py
-from datetime import timedelta
-from decouple import config # Recomendado para variáveis de ambiente
+import os
+from decouple import config
 
-SECRET_KEY = config("SECRET_KEY", default="segredo_super_secreto_troque_isso")
+SECRET_KEY = config("SECRET_KEY", default="")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY não definida. Configure a variável de ambiente SECRET_KEY.")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 120
 
-# Configurações do CORS
+_allowed = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CORS_SETTINGS = {
-    "allow_origins": ["*"],
+    "allow_origins": [o.strip() for o in _allowed.split(",") if o.strip()],
     "allow_credentials": True,
-    "allow_methods": ["*"],
-    "allow_headers": ["*"],
+    "allow_methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    "allow_headers": ["Authorization", "Content-Type"],
 }
