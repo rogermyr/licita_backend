@@ -50,25 +50,3 @@ app.include_router(user_router.router, prefix=API_PREFIX) # MODIFICADO
 def read_root():
     return {"message": "API Licitou rodando!"}
 
-@app.get(f"{API_PREFIX}/db-status", tags=["Debug"], status_code=status.HTTP_200_OK)
-async def check_db_connection(db: Session = Depends(get_db)):
-    """Verifica o status da conexão com o PostgreSQL e as credenciais."""
-    
-    try:
-        db.execute(text("SELECT 1;")) 
-        
-        return {
-            "status": "UP",
-            "db_engine": "PostgreSQL",
-            "message": "Conexão com o banco de dados e credenciais verificadas com sucesso."
-        }
-        
-    except Exception as e:
-        print(f"ERRO FATAL DE CONEXÃO AO DB: {e}") 
-        
-        return {
-            "status": "DOWN",
-            "error": "Falha ao autenticar ou conectar ao RDS",
-            "details": f"Detalhe: {str(e)}",
-            "guia": "Verifique o SG do RDS e a DATABASE_URL no Elastic Beanstalk."
-        }, status.HTTP_500_INTERNAL_SERVER_ERROR

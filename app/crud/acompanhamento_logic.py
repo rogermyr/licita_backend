@@ -67,7 +67,7 @@ def get_acompanhamentos_by_user(
 
     # Mapeamento de ordenação
     order_col = "l.data_encerramento" if sort_by == "data_encerramento" else "a.data_acompanhamento"
-    order_direction = f"{order.upper()} NULLS LAST"
+    order_direction = "DESC NULLS LAST" if str(order).lower() == "desc" else "ASC NULLS LAST"
 
     # MODIFICADO: Alterado de 'acompanhamentos' para 'acompanhamento' (singular)
     # MODIFICADO: Confirmado o join com 'silver_itens' e 'silver_licitacoes'

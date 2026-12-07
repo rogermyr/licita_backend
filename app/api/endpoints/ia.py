@@ -2,17 +2,15 @@
 
 import os
 import tempfile
-from fastapi import APIRouter, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, UploadFile, File, HTTPException, status, Depends
+from app.core.security import get_current_user
+from app.models.user import Usuario
 from starlette.concurrency import run_in_threadpool # Importação necessária para async
 from google import genai 
 from google.genai.errors import APIError
 
 router = APIRouter()
 
-# Você deve obter a chave de forma segura (variáveis de ambiente, Vault, etc.)
-# Apenas para demonstração, mantemos a chave fixa
-# Chave fixa (APENAS PARA TESTE/DEMONSTRAÇÃO):
-CHAVE_FIXA = "AIzaSyDVM7yCyrPRzhHkBbYRrr3udF1UAwSIxlA"
 MODEL_NAME = "gemini-2.5-flash" 
 
 # --- Funções Bloqueantes Movidas para Threads ---
@@ -21,11 +19,14 @@ def _iniciar_cliente():
     """Inicializa o cliente Gemini de forma síncrona."""
     try:
         # Tenta inicializar com a chave fixa.
-        return genai.Client(api_key=CHAVE_FIXA)
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Serviço de IA indisponível.")
+        return genai.Client(api_key=api_key)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Serviço de IA indisponível. Erro: {e}"
+            detail="Serviço de IA indisponível."
         )
 
 def _upload_analisar_e_deletar(client, temp_file_path, prompt, model_name):
@@ -57,7 +58,7 @@ def _upload_analisar_e_deletar(client, temp_file_path, prompt, model_name):
 
 
 @router.post("/analisar_edital", status_code=status.HTTP_200_OK)
-async def analisar_edital(file: UploadFile = File(...)):
+async def analisar_edital(file: UploadFile = File(...), current_user: Usuario = Depends(get_current_user)):
     """
     Recebe um arquivo PDF e usa a IA do Gemini para analisar o edital,
     movendo as chamadas bloqueantes para um thread pool.
@@ -76,7 +77,11 @@ async def analisar_edital(file: UploadFile = File(...)):
     try:
         # 1. Leitura e Salvar o arquivo localmente (Rápido, mas I/O, mantenha async)
         # A leitura do file.read() já é async.
-        content = await file.read()
+        content = await file.read(10 * 1024 * 1024 + 1)
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="O arquivo deve ter no máximo 10 MB.")
+        if not content.startswith(b"%PDF-"):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="O arquivo deve ser um PDF válido.")
         
         with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_file:
             temp_file.write(content)
